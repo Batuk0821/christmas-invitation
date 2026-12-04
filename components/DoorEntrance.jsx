@@ -3,7 +3,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { preload } from 'react-dom';
 import { ENTRY_MOTION, createEntryProjection, sampleEntryMotion } from '@/lib/entryMotion';
-import { getLoadedImage, loadImage, paintDoorTextures } from '@/lib/doorTextures';
+import {
+  clearDoorTextures,
+  doorTexturesIntact,
+  getLoadedImage,
+  loadImage,
+  paintDoorTextures,
+} from '@/lib/doorTextures';
 import { EntranceContext } from '@/lib/entranceContext';
 import { createSnowflakeSprite } from '@/lib/snowflakeSprite';
 import frameStyles from './InvitationArtwork.module.css';
@@ -61,7 +67,11 @@ function runEntrance({
   let returnStarted = false;
   let texturesReady = false;
   let texturesStale = false;
+  let paintedLayout = '';
   let textureTimer = 0;
+  let restoreTimer = 0;
+  let retryTimer = 0;
+  let retries = 0;
   let finishTimer = 0;
   let travelFrame = 0;
   let travelStarted = 0;
@@ -142,17 +152,24 @@ function runEntrance({
     window.scrollTo(0, 0);
   }
 
+  /** The room beyond the door is the invitation page's own backdrop, screen-sized. */
+  function updateFieldSize() {
+    const stage = destination.querySelector('[data-entrance-stage]');
+    const stageBox = stage ? stage.getBoundingClientRect() : null;
+    gate.style.setProperty('--field-width', `${stageBox ? stageBox.width : window.innerWidth}px`);
+    gate.style.setProperty('--field-height', `${stageBox ? stageBox.height : window.innerHeight}px`);
+  }
+
   function measureEntrance() {
     const target = destination.querySelector('[data-entrance-target]');
-    const stage = destination.querySelector('[data-entrance-stage]');
     if (!target) return null;
 
+    updateFieldSize();
     const leaf = door.getBoundingClientRect();
     const scene = camera.getBoundingClientRect();
     // The destination is laid out (fixed, transparent) underneath the gate, so
     // its real rectangle can be measured instead of guessed from the viewport.
     const targetBox = target.getBoundingClientRect();
-    const stageBox = stage ? stage.getBoundingClientRect() : null;
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -165,9 +182,6 @@ function runEntrance({
       '--focus-y': `${centerY - scene.top}px`,
       // Lay out at the destination size, then fit that layout into the aperture.
       '--portal-fit': 1 / measuredProjection.farEnd,
-      // The room beyond the door is the invitation page's own backdrop, screen-sized.
-      '--field-width': `${stageBox ? stageBox.width : viewportWidth}px`,
-      '--field-height': `${stageBox ? stageBox.height : viewportHeight}px`,
     };
     Object.entries(properties).forEach(([name, value]) => gate.style.setProperty(name, value));
     return measuredProjection;
@@ -290,9 +304,11 @@ function runEntrance({
 
   function openDoor() {
     if (state !== 'closed') return;
-    if (texturesStale) renderTextures();
     lockScrolling();
     projection = measureEntrance();
+    // (Lost textures are caught on becoming visible again, not here: reading
+    // pixels back from the GPU at the tap would stall the first frames.)
+    if (texturesStale) refreshTextures();
     buttons.forEach((button) => {
       button.disabled = true;
       button.setAttribute('aria-expanded', 'true');
@@ -319,6 +335,8 @@ function runEntrance({
    */
   function returnToDoor() {
     if (state !== 'entered') return;
+    // Left over from a reduced-motion entry (shortReveal); it would hide the gate.
+    gate.style.removeProperty('opacity');
     lockScrolling();
     // Measure with the camera at rest (a remount may inherit a painted pose).
     paintEntryPose(sampleEntryMotion(0, null), true);
@@ -330,7 +348,7 @@ function runEntrance({
     setState('returning');
     direction = -1;
     returnStarted = false;
-    const textured = texturesStale || !texturesReady ? renderTextures() : true;
+    const textured = texturesStale || !texturesReady ? refreshTextures() : true;
     resizeSnow();
     startSnow();
 
@@ -378,32 +396,120 @@ function runEntrance({
 
   /* ---------- Canvas textures (lib/doorTextures.js) ---------- */
 
-  /** Draws the scene's textures now, if its pictures are loaded. */
+  const artImage = () => destination.querySelector('[data-entrance-target] img');
+
+  /** What the textures depend on: the scene's size, the room's size and the artwork in use. */
+  function textureLayout() {
+    const stage = destination.querySelector('[data-entrance-stage]');
+    return [
+      gate.offsetWidth,
+      gate.offsetHeight,
+      stage?.offsetWidth,
+      stage?.offsetHeight,
+      artImage()?.currentSrc,
+      window.devicePixelRatio,
+    ].join();
+  }
+
+  /** Shows the CSS paint until the textures can be drawn again. */
+  function dropTextures() {
+    clearDoorTextures(gate);
+    texturesReady = false;
+    paintedLayout = '';
+  }
+
+  /**
+   * Draws the scene's textures now, if its pictures are loaded. Returns whether
+   * the scene is textured for the current layout.
+   */
   function renderTextures() {
+    updateFieldSize();
     const photo = getLoadedImage(DOOR_PHOTO);
-    const card = destination.querySelector('[data-entrance-target]');
-    const art = card?.querySelector('img');
-    if (!photo || !art?.complete || !art.naturalWidth) return texturesReady;
+    const art = artImage();
+    if (!photo || !art?.complete || !art.naturalWidth) {
+      // Textures drawn for another layout would be stretched: show the CSS paint.
+      if (texturesStale) dropTextures();
+      return texturesReady && !texturesStale;
+    }
     texturesReady = paintDoorTextures(gate, {
       photo,
       art,
       scale: Math.min(window.devicePixelRatio || 1, TEXTURE_SCALE_MAX),
     });
     texturesStale = false;
+    paintedLayout = texturesReady ? textureLayout() : '';
+    scheduleRetry();
     return texturesReady;
+  }
+
+  /**
+   * A texture that did not take (e.g. Safari drew the large artwork while still
+   * decoding it) keeps its CSS paint; try again a few times while at rest.
+   */
+  function scheduleRetry() {
+    window.clearTimeout(retryTimer);
+    if (gate.hasAttribute('data-textured')) {
+      retries = 0;
+      return;
+    }
+    if (retries >= 3) return;
+    retries += 1;
+    retryTimer = window.setTimeout(() => {
+      if (state === 'closed') renderTextures();
+    }, 400 * retries);
+  }
+
+  /** Redraws only if the layout changed or the drawing was lost. */
+  function refreshTextures() {
+    if (texturesReady && paintedLayout === textureLayout() && doorTexturesIntact(gate)) {
+      texturesStale = false;
+      return true;
+    }
+    return renderTextures();
   }
 
   /** After a resize, redraws once the layout has settled (only at rest). */
   function scheduleTextures() {
     texturesStale = true;
+    retries = 0;
     window.clearTimeout(textureTimer);
     textureTimer = window.setTimeout(() => {
-      if (state === 'closed') renderTextures();
+      if (state === 'closed') refreshTextures();
     }, 200);
   }
 
+  /** The artwork (re)loaded, e.g. for a new orientation: redraw once it is decoded. */
   function onArtLoad() {
-    if (state === 'closed') renderTextures();
+    texturesStale = true;
+    retries = 0;
+    Promise.resolve(artImage()?.decode?.())
+      .catch(() => {})
+      .then(() => {
+        if (state === 'closed' && texturesStale) renderTextures();
+      });
+  }
+
+  /*
+   * Phones can drop canvas memory (GPU context loss, a backgrounded app).
+   * A lost texture would leave a blank where the door should be, so the CSS
+   * paint comes back at once and the textures are drawn again when possible.
+   */
+  function onTextureLost() {
+    dropTextures();
+    texturesStale = true;
+  }
+
+  function restoreTextures() {
+    window.clearTimeout(restoreTimer);
+    retries = 0;
+    restoreTimer = window.setTimeout(() => {
+      if (state === 'disposed') return;
+      if (texturesReady && doorTexturesIntact(gate)) return;
+      if (texturesReady) dropTextures();
+      texturesStale = true;
+      // Inside the invitation the gate is hidden; it is redrawn on the way back.
+      if (state !== 'entered') renderTextures();
+    }, 60);
   }
 
   function finishReturn() {
@@ -450,8 +556,13 @@ function runEntrance({
     width = Math.max(1, Math.round(rect.width || window.innerWidth));
     height = Math.max(1, Math.round(rect.height || window.innerHeight));
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    // Reallocating the canvas on every toolbar movement would only cost memory.
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     if (oldWidth && oldHeight) {
@@ -511,17 +622,17 @@ function runEntrance({
   /* ---------- Environment changes ---------- */
 
   function handleViewportChange() {
-    if (state === 'entered') {
-      texturesStale = true; // redrawn on the way back, when the gate is laid out again
-      return;
-    }
     if (isMoving()) {
       // A rotated or resized screen has a new optical target: show the
       // invitation laid out for it rather than finishing an outdated path.
       // (Mobile toolbars showing or hiding only change the height slightly.)
       const changedWidth = measuredViewport && window.innerWidth !== measuredViewport.width;
       const changedHeight = measuredViewport && Math.abs(window.innerHeight - measuredViewport.height) > 160;
-      if (!measuredViewport || changedWidth || changedHeight) complete();
+      if (measuredViewport && !changedWidth && !changedHeight) return;
+      complete(); // now entered, or closed after a way back cut short
+    }
+    if (state === 'entered') {
+      texturesStale = true; // redrawn on the way back, when the gate is laid out again
       return;
     }
     resizeSnow();
@@ -543,6 +654,7 @@ function runEntrance({
       stopSnow();
       pauseTravel();
     } else {
+      restoreTextures();
       startSnow();
       resumeTravel();
     }
@@ -553,7 +665,8 @@ function runEntrance({
     pauseTravel();
   }
 
-  function onPageShow() {
+  function onPageShow(event) {
+    if (event.persisted) restoreTextures(); // back from the back/forward cache
     startSnow();
     resumeTravel();
   }
@@ -572,10 +685,15 @@ function runEntrance({
   window.addEventListener('pageshow', onPageShow);
 
   // Textures: the invitation art may switch source (orientation) and reload.
-  const artImage = destination.querySelector('[data-entrance-target] img');
-  artImage?.addEventListener('load', onArtLoad);
+  const art = artImage();
+  art?.addEventListener('load', onArtLoad);
+  const textureCanvases = [...gate.querySelectorAll('canvas[data-texture]')];
+  textureCanvases.forEach((texture) => {
+    texture.addEventListener('contextlost', onTextureLost);
+    texture.addEventListener('contextrestored', restoreTextures);
+  });
   loadImage(DOOR_PHOTO)
-    .then(() => artImage?.decode?.())
+    .then(() => art?.decode?.())
     .catch(() => {})
     .then(() => {
       if (state === 'closed') renderTextures();
@@ -588,7 +706,13 @@ function runEntrance({
     state = 'disposed'; // pending callbacks of this controller must do nothing
     clearEntranceTimers();
     window.clearTimeout(textureTimer);
-    artImage?.removeEventListener('load', onArtLoad);
+    window.clearTimeout(restoreTimer);
+    window.clearTimeout(retryTimer);
+    art?.removeEventListener('load', onArtLoad);
+    textureCanvases.forEach((texture) => {
+      texture.removeEventListener('contextlost', onTextureLost);
+      texture.removeEventListener('contextrestored', restoreTextures);
+    });
     stopSnow();
     unlockScrolling();
     buttons.forEach((button) => button.removeEventListener('click', openDoor));
@@ -778,6 +902,18 @@ export default function DoorEntrance({ field, portal, children }) {
     if (phase === 'leaving') controllerRef.current?.returnToDoor();
   }, [phase]);
 
+  // Behind the door the invitation is inert and hidden from assistive
+  // technology. Set here rather than in the markup, so that without JavaScript
+  // (the door cannot open) the invitation shown instead stays usable.
+  useLayoutEffect(() => {
+    const destination = destinationRef.current;
+    destination.inert = !entered;
+    if (entered) destination.removeAttribute('aria-hidden');
+    else destination.setAttribute('aria-hidden', 'true');
+    // The page colour around the scene (see app/globals.css).
+    document.documentElement.dataset.view = entered ? 'invitation' : 'door';
+  }, [entered]);
+
   useEffect(() => {
     document
       .querySelector('meta[name="theme-color"]')
@@ -796,8 +932,6 @@ export default function DoorEntrance({ field, portal, children }) {
         className={styles.destination}
         data-entered={entered ? '' : undefined}
         data-leaving={phase === 'leaving' ? '' : undefined}
-        inert={!entered}
-        aria-hidden={entered ? undefined : true}
       >
         {children}
 
@@ -829,7 +963,7 @@ export default function DoorEntrance({ field, portal, children }) {
 
       {/* Without JavaScript the door cannot open: show the invitation directly. */}
       <noscript>
-        <style>{`.${styles.gate}{display:none}.${styles.destination}{position:relative;opacity:1;--inscription-position:0%}`}</style>
+        <style>{`.${styles.gate}{display:none}.${styles.destination}{position:relative;opacity:1;--inscription-position:0%}html,body{background-color:#071628!important}`}</style>
       </noscript>
     </EntranceContext>
   );

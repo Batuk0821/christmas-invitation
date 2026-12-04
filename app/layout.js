@@ -33,7 +33,12 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="mn" className={`${editorialFont.variable} ${interfaceFont.variable} ${countdownFont.variable}`}>
+    <html
+      lang="mn"
+      className={`${editorialFont.variable} ${interfaceFont.variable} ${countdownFont.variable}`}
+      // The door shows first; components/DoorEntrance.jsx switches this to 'invitation' on entry.
+      data-view="door"
+    >
       <body>{children}</body>
     </html>
   );

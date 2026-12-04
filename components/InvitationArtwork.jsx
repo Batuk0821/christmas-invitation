@@ -18,7 +18,8 @@ export default function InvitationArtwork({ decorative = false }) {
 
   return (
     <>
-      <ArtPicture className={styles.art} alt={decorative ? '' : ART_ALT} priority={!decorative} />
+      {/* Normal priority: the door photograph is seen first and loads ahead of it. */}
+      <ArtPicture className={styles.art} alt={decorative ? '' : ART_ALT} />
       <Twinkles />
       <div className={styles.content}>
         <div className={styles.panel}>

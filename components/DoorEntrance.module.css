@@ -504,10 +504,11 @@
 }
 
 /* ---------- Canvas textures ----------
-   Once lib/doorTextures.js has drawn them (data-textured), these canvases
-   replace the CSS paint of their parents, so the camera only moves GPU
-   textures and never makes the browser repaint the scene mid-motion. The CSS
-   paint above remains the source they are drawn from, and the fallback. */
+   Once lib/doorTextures.js has drawn one, the element holding it is marked
+   data-painted and the canvas replaces that element's CSS paint, so the camera
+   only moves GPU textures and never makes the browser repaint the scene
+   mid-motion. The CSS paint above remains the source they are drawn from, and
+   the fallback for any texture that could not be drawn or was lost. */
 .texture {
   position: absolute;
   inset: 0;
@@ -524,36 +525,36 @@
   height: calc(100% + 48px);
 }
 
-.gate[data-textured] .texture {
+[data-painted] > .texture {
   display: block;
 }
 
-.gate[data-textured] :is(.sceneAmbient, .scenePhoto, .sceneWash, .cameraVignette, .aperture, .innerShadow, .doorFront, .doorShade, .revealSpill) {
+:is(.sceneAmbient, .scenePhoto, .sceneWash, .cameraVignette, .aperture, .innerShadow, .doorFront, .doorShade, .revealSpill)[data-painted] {
   background: none;
   -webkit-mask-image: none;
   mask-image: none;
   box-shadow: none;
 }
 
-.gate[data-textured] .revealSpill {
+.revealSpill[data-painted] {
   filter: none;
 }
 
-.gate[data-textured] :is(.jamb, .roomThreshold) {
+.roomDepth[data-painted] > :is(.jamb, .roomThreshold) {
   visibility: hidden;
 }
 
-.gate[data-textured] .innerView {
+.innerView[data-painted] {
   -webkit-mask-image: none;
   mask-image: none;
 }
 
-.gate[data-textured] .innerView > picture {
+.innerView[data-painted] > picture {
   visibility: hidden;
 }
 
-/* The blurred backdrop beyond the door (needs canvas filters, so separate). */
-.gate[data-field-textured] .interiorField > :not(canvas) {
+/* The blurred backdrop beyond the door. */
+.interiorField[data-painted] > :not(canvas) {
   visibility: hidden;
 }
 
@@ -739,9 +740,16 @@
   }
 }
 
+/*
+ * Phones and tablets: the door always fits the visible screen. Browser
+ * toolbars and in-app browsers (Messenger, Facebook) leave much less than the
+ * device height, so the design's minimum heights (640-660px) cut off the
+ * bottom of the door and the hint. Shorter screens get the compact
+ * composition below instead; only screens under 480px still scroll.
+ */
 @media (max-width: 999px) {
   .gate {
-    min-height: 660px;
+    min-height: 480px;
   }
 
   .scene,
@@ -899,10 +907,6 @@
 }
 
 @media (max-width: 999px) and (max-height: 700px) {
-  .gate {
-    min-height: 640px;
-  }
-
   .copy {
     top: 68px;
   }
@@ -926,10 +930,36 @@
   }
 }
 
+/*
+ * Shorter still (small phones in a browser or in-app browser): the 640px
+ * composition above, scaled with the screen height so the title, the whole
+ * door and the hint all stay on screen.
+ */
+@media (max-width: 999px) and (max-height: 639px) {
+  .copy {
+    top: 10.6%;
+  }
+
+  .title {
+    font-size: clamp(24px, 4.85vh, 31px);
+    font-size: clamp(24px, 4.85svh, 31px);
+  }
+
+  .scene,
+  .hitScene {
+    top: 10.8%;
+    height: 90.3%;
+  }
+
+  .footer {
+    bottom: max(14px, 3.9%);
+  }
+}
+
 /* Phones held sideways and other short, wide screens. */
-@media (max-height: 520px) and (min-width: 600px) {
+@media (max-height: 520px) and (min-width: 560px) {
   .gate {
-    min-height: 440px;
+    min-height: 280px;
   }
 
   .scene,
@@ -946,7 +976,7 @@
   }
 
   .copy {
-    left: 8%;
+    left: max(8%, env(safe-area-inset-left));
     right: auto;
     top: 48%;
     width: 42%;
@@ -955,7 +985,8 @@
   }
 
   .title {
-    font-size: 40px;
+    font-size: clamp(30px, 11vh, 40px);
+    font-size: clamp(30px, 11svh, 40px);
   }
 
   .titleLine {
@@ -976,7 +1007,7 @@
 
   .footer {
     left: auto;
-    right: 5%;
+    right: max(5%, env(safe-area-inset-right));
     bottom: 20px;
   }
 
