@@ -815,14 +815,11 @@ function Gate({ field, portal, destinationRef, controllerRef, hidden, onReveal, 
                 <Texture kind="box" />
               </div>
             </div>
+            {/* The leaf stays CSS paint (see .doorFront in the stylesheet). */}
             <div className={styles.doorLeaf}>
-              <div className={styles.doorFront}>
-                <Texture kind="front" />
-              </div>
+              <div className={styles.doorFront} />
               <div className={styles.doorEdge} />
-              <div className={styles.doorShade}>
-                <Texture kind="gradient" />
-              </div>
+              <div className={styles.doorShade} />
               <div className={styles.doorReflection} />
             </div>
             <div className={styles.revealSpill}>

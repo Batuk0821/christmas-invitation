@@ -259,11 +259,17 @@
   height: var(--leaf-h);
 }
 
+/*
+ * No preserve-3d here: the leaf and the room behind it would share one 3D
+ * context at the same depth, and iPhone Safari then chose to draw the room
+ * over the closed door. Flat, the z-index order below always holds (the leaf
+ * swings towards the viewer, so it is in front at every angle anyway). The
+ * perspective still applies to the leaf's rotation.
+ */
 .entrance {
   z-index: 2;
   perspective: 1450px;
   perspective-origin: 50% 48%;
-  transform-style: preserve-3d;
 }
 
 .aperture {
@@ -375,6 +381,12 @@
   will-change: transform;
 }
 
+/*
+ * The leaf is plain CSS paint, not a canvas texture, and its faces are not
+ * backface-hidden (it only turns to -84°, so its back never shows): iPhone
+ * Safari did not draw a canvas inside this 3D-rotated leaf until something
+ * forced a repaint, leaving the doorway open on arrival.
+ */
 .doorFront {
   position: absolute;
   inset: 0;
@@ -382,7 +394,6 @@
   background-size: var(--crop-w) var(--crop-h);
   background-position: var(--crop-x) var(--crop-y);
   background-repeat: no-repeat;
-  backface-visibility: hidden;
   transition: filter 550ms ease;
 }
 
@@ -403,7 +414,6 @@
   inset: 0;
   background: linear-gradient(90deg, #0000 0%, #05070550 82%, #0306058c);
   opacity: var(--leaf-shadow, 0);
-  backface-visibility: hidden;
   transform: translateZ(0.15px);
 }
 
@@ -529,7 +539,7 @@
   display: block;
 }
 
-:is(.sceneAmbient, .scenePhoto, .sceneWash, .cameraVignette, .aperture, .innerShadow, .doorFront, .doorShade, .revealSpill)[data-painted] {
+:is(.sceneAmbient, .scenePhoto, .sceneWash, .cameraVignette, .aperture, .innerShadow, .revealSpill)[data-painted] {
   background: none;
   -webkit-mask-image: none;
   mask-image: none;
