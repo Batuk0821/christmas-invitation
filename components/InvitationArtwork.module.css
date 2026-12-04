@@ -1,0 +1,218 @@
+/*
+ * The invitation's own box: artwork ratio for the current orientation and the
+ * feathered edges that fade it into the ambient backdrop. Shared by the page's
+ * card and the view through the door, so both are exactly the same picture at
+ * the moment of hand-off. Both copies lay out at the same width before the
+ * entrance scales its copy to fit the doorway.
+ * Keep 11/10 in sync with LANDSCAPE_MEDIA in lib/invitationArt.js.
+ */
+.frame {
+  --frame-viewport-height: 100vh;
+
+  /* 0.562799043 = 941 / 1672. */
+  width: min(calc(100vw / 0.95), calc(var(--frame-viewport-height) * 0.562799043 / 0.94));
+  aspect-ratio: 941 / 1672;
+  container-type: inline-size;
+  isolation: isolate;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+@supports (height: 100svh) {
+  .frame {
+    --frame-viewport-height: 100svh;
+  }
+}
+
+/* Phones taller than the art: the ambient shows above and below instead. */
+@media (max-aspect-ratio: 711/1250) {
+  .frame {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+  }
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .frame {
+    /* 1.776833156 = 1672 / 941. */
+    --screen-width-at-art-ratio: calc(var(--frame-viewport-height) * 1.776833156);
+
+    width: min(max(100vw, var(--screen-width-at-art-ratio)), calc(100vw / 0.6), calc(var(--screen-width-at-art-ratio) / 0.92));
+    aspect-ratio: 1672 / 941;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  }
+}
+
+/* Leave space for the greeting on short, wide screens. */
+@media (min-aspect-ratio: 11/10) and (max-height: 500px) {
+  .frame {
+    width: min(calc(100vw / 0.6), var(--screen-width-at-art-ratio));
+  }
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.content {
+  --panel-radius: 5cqw;
+  --panel-inset: clamp(5px, 1.25cqw, 9px);
+  --location-size: 3.8cqw;
+  --digit-size: 7.5cqw;
+  --label-size: 3.3cqw;
+  --tile-gap: 2.4cqw;
+  --timer-width: 86cqw;
+  --timer-spacing: 3.25cqw;
+
+  position: absolute;
+  inset: 50% 7% auto;
+  translate: 0 -50%;
+  text-align: center;
+  color: #fff6e8;
+}
+
+.panel {
+  position: relative;
+  padding: 7.2cqw 4.8cqw 5.7cqw;
+  border: 1px solid rgb(255 208 143 / 0.77);
+  border-radius: var(--panel-radius);
+  background:
+    radial-gradient(ellipse at 9% 0%, rgb(161 197 223 / 0.3), transparent 40%),
+    radial-gradient(ellipse at 96% 0%, rgb(113 169 210 / 0.29), transparent 38%),
+    radial-gradient(ellipse at 100% 100%, rgb(33 100 110 / 0.39), transparent 69%),
+    linear-gradient(160deg, rgb(18 39 65 / 0.96), rgb(5 17 35 / 0.96) 62%);
+  box-shadow:
+    0 12px 36px rgb(0 6 16 / 0.43),
+    0 0 13px rgb(251 167 72 / 0.28),
+    inset 0 -1px 5px rgb(255 190 113 / 0.34),
+    inset 0 1px 0 rgb(255 225 172 / 0.2),
+    inset 0 0 30px rgb(154 195 226 / 0.13);
+}
+
+.panel::before {
+  position: absolute;
+  inset: var(--panel-inset);
+  border: 1px solid rgb(246 211 154 / 0.24);
+  border-radius: calc(var(--panel-radius) - var(--panel-inset));
+  pointer-events: none;
+  content: '';
+}
+
+.crest {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(54%, 320px);
+  aspect-ratio: 920 / 384;
+  translate: -50% -79%;
+  background: url('/images/invitation-evergreen-crest.webp') center / contain no-repeat;
+  filter: drop-shadow(0 6px 7px rgb(2 9 24 / 0.63));
+  pointer-events: none;
+}
+
+.snowCap {
+  position: absolute;
+  top: 0;
+  inset-inline: -0.45%;
+  height: clamp(38px, 7.3cqw, 105px);
+  translate: 0 -34%;
+  background: url('/images/invitation-panel-frost.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 3px rgb(4 13 30 / 0.64));
+  pointer-events: none;
+}
+
+.location {
+  margin: 0 0 3.5cqw;
+  text-shadow: 0 1px 8px #040a18, 0 2px 3px #040a18;
+}
+
+.locationLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  margin-bottom: 0.55em;
+  color: #f5cc8e;
+  font: 400 max(10px, 2.6cqw) / 1.25 var(--font-interface), Arial, sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.locationLabel::before,
+.locationLabel::after {
+  width: 2.6em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(242 196 125 / 0.7));
+  content: '';
+}
+
+.locationLabel::after {
+  rotate: 180deg;
+}
+
+.venue {
+  display: block;
+  color: #ffebca;
+  font: 400 var(--location-size) / 1.35 var(--font-editorial), Georgia, serif;
+  text-wrap: balance;
+}
+
+.title {
+  max-width: 45ch;
+  margin: 0 auto;
+  color: #fff1d9;
+  font: 400 max(14px, 4.85cqw) / 1.5 var(--font-interface), Arial, sans-serif;
+  text-wrap: balance;
+  text-shadow: 0 2px 16px #040a18, 0 2px 5px #040a18;
+}
+
+.word {
+  display: inline-block;
+  padding-inline: 0.06em;
+  margin-inline: -0.06em;
+  /* Oversize the mask so its feathered edge clears each word at both ends. */
+  mask: linear-gradient(90deg, #000 44%, transparent 49%) var(--inscription-position, 0%) center / 235% 100%;
+  transition: mask-position calc(var(--inscription-step, 0s) * 1.65) linear
+    calc(var(--inscription-step, 0s) * var(--word-index));
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .content {
+    --panel-radius: 1.8cqw;
+    --location-size: 1.4cqw;
+    --digit-size: 3.25cqw;
+    --label-size: 1.18cqw;
+    --tile-gap: 1.05cqw;
+    --timer-width: 43cqw;
+    --timer-spacing: 1.25cqw;
+
+    inset-inline: 24%;
+  }
+
+  .panel {
+    padding: 2.5cqw 3.3cqw 2.1cqw;
+  }
+
+  .location {
+    margin-bottom: 1.3cqw;
+  }
+
+  .locationLabel {
+    font-size: max(10px, 0.88cqw);
+  }
+
+  .title {
+    font-size: max(14px, 1.95cqw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    mask-position: 0% center;
+    transition: none;
+  }
+}

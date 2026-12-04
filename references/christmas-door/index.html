@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101414">
+  <meta name="description" content="Танд зориулсан хаалга. Зул сарын баярын урилгаа нээгээрэй.">
+  <title>Танд зориулсан хаалга · Зул сарын урилга</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-state="closed">
+  <div class="destination" id="destination" hidden inert aria-hidden="true">
+    <main id="invitation" tabindex="-1" aria-label="Таныг Зул сарын баярт урьж байна">
+<img class="art" src="assets/invitation.webp" alt="Таныг Зул сарын баярт урьж байна. Цастай өвлийн үлгэрийн дүрслэл." width="941" height="1672">
+<svg class="overlay" viewBox="0 0 941 1672" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#ffb05c" flood-opacity=".58"/></filter></defs>
+<image x="110" y="834" width="130" height="89" href="assets/countdown-patch-1.png"/><image x="320" y="834" width="115" height="89" href="assets/countdown-patch-2.png"/><image x="517" y="834" width="120" height="89" href="assets/countdown-patch-3.png"/><image x="720" y="834" width="118" height="89" href="assets/countdown-patch-4.png"/><text id="days" class="digit" x="172" y="909">24</text><text id="hours" class="digit" x="375" y="909">08</text><text id="minutes" class="digit" x="578" y="909">36</text><text id="seconds" class="digit" x="782" y="909">12</text>
+</svg><p class="sr-only" id="countdown-description"></p>
+</main>
+  </div>
+
+  <section class="gate" id="gate" aria-labelledby="gate-title">
+    <div class="gate-camera" id="gate-camera" aria-hidden="true">
+      <div class="scene-ambient"></div>
+      <div class="scene" id="scene">
+        <div class="scene-photo"></div>
+        <div class="entrance">
+          <div class="aperture">
+            <div class="interior-field"></div>
+            <div class="inner-view"><svg class="overlay" viewBox="0 0 941 1672" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><filter id="portal-glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#ffb05c" flood-opacity=".58"/></filter></defs>
+<image x="110" y="834" width="130" height="89" href="assets/countdown-patch-1.png"/><image x="320" y="834" width="115" height="89" href="assets/countdown-patch-2.png"/><image x="517" y="834" width="120" height="89" href="assets/countdown-patch-3.png"/><image x="720" y="834" width="118" height="89" href="assets/countdown-patch-4.png"/><text id="portal-days" class="digit" x="172" y="909">24</text><text id="portal-hours" class="digit" x="375" y="909">08</text><text id="portal-minutes" class="digit" x="578" y="909">36</text><text id="portal-seconds" class="digit" x="782" y="909">12</text>
+</svg></div>
+            <div class="room-depth"><span class="jamb jamb-left"></span><span class="jamb jamb-right"></span><span class="jamb jamb-top"></span><span class="room-threshold"></span></div>
+            <div class="inner-shadow"></div>
+          </div>
+          <div class="door-leaf" id="door-leaf">
+            <div class="door-front"></div>
+            <div class="door-edge"></div>
+            <div class="door-shade"></div>
+            <div class="door-reflection"></div>
+          </div>
+          <div class="reveal-spill"></div>
+          <div class="door-seam"></div>
+        </div>
+        <div class="scene-wash"></div>
+      </div>
+      <div class="camera-vignette"></div>
+    </div>
+
+    <!-- The separate native button is measured against exactly the same photo
+         coordinates as the opening. Decorative artwork remains aria-hidden. -->
+    <div class="hit-scene">
+      <button type="button" class="door-hit" id="door"
+        aria-label="Хаалгыг нээж, Зул сарын урилга үзэх" aria-describedby="door-hint">
+        <span class="handle-mark" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+    <header class="masthead">
+      <span class="occasion">
+        <svg class="occasion-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5"/><path d="m9 5 3 3 3-3M9 19l3-3 3 3M5 9l3 3-3 3m14-6-3 3 3 3"/></svg>
+        <span>Зул сарын урилга</span>
+      </span>
+      <time class="masthead-date" datetime="2026-12-21">2026 · 12 · 21</time>
+    </header>
+
+    <div class="invitation-copy">
+      <span class="copy-rule" aria-hidden="true"></span>
+      <h1 id="gate-title"><span class="title-first">Танд</span> <span class="title-second">зориулсан</span> <em>хаалга</em></h1>
+      <p class="copy-note">Нэгэн онцгой үдэш<br>таныг хүлээж байна.</p>
+      <button class="enter-link" id="enter" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3h14v18M3 21h18M8 21V5l8 2v14M13 13v2"/></svg>
+        <span>Хаалгыг нээх</span>
+      </button>
+    </div>
+
+    <footer class="gate-footer">
+      <time class="event-date" datetime="2026-12-21">12 сарын 21<span aria-hidden="true"></span>2026</time>
+      <p class="door-hint" id="door-hint">Хаалган дээр дарж нээнэ үү</p>
+    </footer>
+    <p class="sr-only" id="door-status" role="status" aria-live="polite"></p>
+  </section>
+
+  <noscript><style>.gate{display:none}.destination[hidden]{display:grid!important;opacity:1;position:relative}.overlay{display:none}</style><p class="no-script">Хөдөлгөөнт урилга, хугацааны тоолуурыг үзэхийн тулд хөтчийн скрипт ажиллуулах тохиргоог идэвхжүүлнэ үү.</p></noscript>
+  <script src="experience.js"></script>
+</body>
+</html>

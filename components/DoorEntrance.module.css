@@ -1,0 +1,1025 @@
+/*
+ * Door entrance, ported from the approved design (references/christmas-door/
+ * styles.css). Class names are camel-cased; selectors keyed on <body> are keyed
+ * on the gate's data-state instead.
+ *
+ * The photograph is a single coordinate space: the architecture, the moving
+ * door and the native button share identical dimensions at every viewport.
+ * Door leaf in the 1122×1402 photo: x=355 y=222 w=425 h=950.
+ * --architecture (the photo URL) is set inline by DoorEntrance.jsx.
+ */
+
+/* ---------- Destination: the invitation page, waiting behind the door ---------- */
+
+/* The lettering begins after the handoff and stays visible on the way back. */
+.destination,
+.innerView {
+  --inscription-position: 100%;
+}
+
+.destination:is([data-entered], [data-leaving]),
+.gate[data-state='returning'] .innerView {
+  --inscription-position: 0%;
+}
+
+.destination {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+}
+
+.destination[data-entered] {
+  --inscription-step: 150ms;
+
+  position: relative;
+  inset: auto;
+  opacity: 1;
+}
+
+/* "Буцах": back out through the door, top left of the invitation. */
+.back {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px 0 15px;
+  border: 1px solid rgb(187 161 122 / 0.55);
+  border-radius: 999px;
+  background: rgb(10 16 34 / 0.5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+  color: #eee9dd;
+  font-family: var(--font-interface), Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 0.035em;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: backIn 700ms ease 250ms both;
+  transition:
+    color 300ms,
+    border-color 300ms,
+    background-color 300ms;
+}
+
+.back svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: #bba17a;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke 300ms,
+    translate 300ms;
+}
+
+.back:hover {
+  color: #fff6de;
+  border-color: #d6bd91;
+  background-color: rgb(10 16 34 / 0.68);
+}
+
+.back:hover svg {
+  stroke: #efd4a5;
+  translate: -2px 0;
+}
+
+.back:focus-visible {
+  outline: 2px solid #eed9ac;
+  outline-offset: 4px;
+}
+
+@keyframes backIn {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .back {
+    top: max(28px, env(safe-area-inset-top));
+    left: max(32px, env(safe-area-inset-left));
+  }
+}
+
+@media (max-height: 500px) {
+  .back {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    min-height: 38px;
+    padding: 0 16px 0 12px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Gate ---------- */
+
+.gate {
+  --ink: #101414;
+  --cream: #eee9dd;
+  --brass: #bba17a;
+  --photo-ratio: 1122 / 1402;
+  --leaf-x: 31.6399287%;
+  --leaf-y: 15.8345221%;
+  --leaf-w: 37.8787879%;
+  --leaf-h: 67.7603424%;
+  --crop-w: 264%;
+  --crop-h: 147.5789474%;
+  --crop-x: 50.9325681%;
+  --crop-y: 49.1150442%;
+
+  /* Driven every frame by the entry controller. */
+  --near-scale: 1;
+  --far-relative-scale: 1;
+  --camera-x: 0px;
+  --camera-y: 0px;
+  --door-angle: 0deg;
+  --ui-opacity: 1;
+  --snow-opacity: 1;
+  --room-shadow: 1;
+  --room-brightness: 0.87;
+  --room-saturation: 0.82;
+  --light-opacity: 0;
+  --seam-opacity: 0;
+
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 640px;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-interface), Arial, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  opacity: calc(1 - var(--handoff-progress, 0));
+}
+
+.gate :where(button) {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gate :where(button):focus-visible {
+  outline: 2px solid #eed9ac;
+  outline-offset: 8px;
+}
+
+.gate :where(button):disabled {
+  cursor: default;
+}
+
+.camera {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transform-origin: var(--focus-x, 75%) var(--focus-y, 50%);
+  will-change: transform;
+  transform: translate3d(var(--camera-x), var(--camera-y), 0) scale(var(--near-scale));
+}
+
+.sceneAmbient {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, #101414f7 0%, #101414e8 30%, #101414b0 100%),
+    var(--architecture);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.48;
+  -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 78%, transparent 100%);
+}
+
+.scene,
+.hitScene {
+  position: absolute;
+  right: -4.5vw;
+  top: 50%;
+  height: 120%;
+  width: auto;
+  aspect-ratio: var(--photo-ratio);
+  transform: translateY(-50%);
+}
+
+.scene {
+  isolation: isolate;
+}
+
+.scenePhoto {
+  position: absolute;
+  inset: 0;
+  background: var(--architecture) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 27%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 27%, #000 85%, transparent 100%);
+}
+
+.sceneWash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #10141480, transparent 35%),
+    linear-gradient(0deg, #10141480 0%, transparent 14%, transparent 88%, #10141480);
+}
+
+.cameraVignette {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #101414 0%, #101414f8 23%, #10141480 39%, transparent 57%),
+    linear-gradient(0deg, #0b1111 0%, transparent 12%, transparent 82%, #10141450);
+}
+
+.entrance,
+.doorHit {
+  position: absolute;
+  left: var(--leaf-x);
+  top: var(--leaf-y);
+  width: var(--leaf-w);
+  height: var(--leaf-h);
+}
+
+.entrance {
+  z-index: 2;
+  perspective: 1450px;
+  perspective-origin: 50% 48%;
+  transform-style: preserve-3d;
+}
+
+.aperture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #071522;
+  box-shadow: inset 0 0 0 2px #1b1510;
+}
+
+/* The room beyond, at infinity: counter-scaled so it stays screen-sized. */
+.interiorField {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--field-width, 100vw);
+  height: var(--field-height, 100svh);
+  overflow: hidden;
+  background: #071628;
+  transform: translate(-50%, -50%) scale(var(--field-scale, 1));
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* The invitation uses the page's layout width, scaled down to fit the aperture at rest. */
+.innerView {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  filter: brightness(var(--room-brightness)) saturate(var(--room-saturation));
+  transform: translate(-50%, -50%) scale(calc(var(--far-relative-scale) * var(--portal-fit, 1)));
+  transform-origin: center;
+  will-change: transform, filter;
+}
+
+.roomDepth {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--room-shadow);
+}
+
+.jamb {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.jambLeft {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8%;
+  clip-path: polygon(0 0, 100% 4%, 100% 96%, 0 100%);
+  background: linear-gradient(90deg, #33291ee8, #211e1bd6 55%, #0b141bca);
+  box-shadow: inset 1px 0 #d3ac7133;
+}
+
+.jambRight {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 6%;
+  clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 96%);
+  background: linear-gradient(90deg, #0b141bca, #3b3025d9 80%, #80614366);
+}
+
+.jambTop {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4%;
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 8% 100%);
+  background: linear-gradient(#171712ee, #111a20a6);
+}
+
+.roomThreshold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5%;
+  clip-path: polygon(0 100%, 8% 0, 94% 0, 100% 100%);
+  background: linear-gradient(0deg, #66523ba6, #26303870 70%, #0c16232b);
+  border-bottom: 1px solid #ccb69142;
+}
+
+.innerShadow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow:
+    inset 20px 0 38px #080d12b0,
+    inset -11px 0 22px #080d1255;
+  background: linear-gradient(110deg, #26170a30, transparent 50%);
+  opacity: var(--room-shadow);
+}
+
+.doorLeaf {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform-origin: left center;
+  transform: rotateY(var(--door-angle));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.doorFront {
+  position: absolute;
+  inset: 0;
+  background-image: var(--architecture);
+  background-size: var(--crop-w) var(--crop-h);
+  background-position: var(--crop-x) var(--crop-y);
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+  transition: filter 550ms ease;
+}
+
+.doorEdge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(90deg, #241b12, #5a3e25 65%, #17110e);
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  backface-visibility: visible;
+}
+
+.doorShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0000 0%, #05070550 82%, #0306058c);
+  opacity: var(--leaf-shadow, 0);
+  backface-visibility: hidden;
+  transform: translateZ(0.15px);
+}
+
+.doorReflection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 88% 58%, #eac0851a, transparent 50%);
+  opacity: 0;
+  transition: opacity 550ms ease;
+  transform: translateZ(0.25px);
+}
+
+.revealSpill {
+  position: absolute;
+  left: -17%;
+  right: -18%;
+  top: 96%;
+  height: 12%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center top, #f0bf6b44, transparent 68%);
+  opacity: var(--light-opacity);
+  filter: blur(8px);
+}
+
+.doorSeam {
+  position: absolute;
+  right: -1px;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 2px;
+  background: #dfb879;
+  box-shadow: 0 0 8px 2px #edbd6940;
+  opacity: var(--seam-opacity);
+  pointer-events: none;
+}
+
+.hitScene {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.doorHit {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 1px;
+}
+
+.gate .doorHit:focus-visible {
+  outline: 1px solid #e5c799;
+  outline-offset: 7px;
+  box-shadow: 0 0 32px #c5994720;
+}
+
+.handleMark {
+  position: absolute;
+  left: 88%;
+  top: 53%;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #f1d8a07d;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity 350ms ease,
+    box-shadow 350ms ease;
+}
+
+.doorHit:is(:hover, :focus-visible) .handleMark {
+  opacity: 0.85;
+  box-shadow:
+    0 0 0 10px #f1d8a00a,
+    0 0 16px #f1d8a012;
+}
+
+/* Hover/focus brightens the leaf slightly; nothing bounces, tilts or levitates. */
+.gate:has(.doorHit:is(:hover, :focus-visible), .enterLink:is(:hover, :focus-visible)) .doorFront {
+  filter: brightness(1.09);
+}
+
+.gate:has(.doorHit:is(:hover, :focus-visible), .enterLink:is(:hover, :focus-visible)) .doorReflection {
+  opacity: 1;
+}
+
+.snow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--snow-opacity);
+}
+
+/* ---------- Canvas textures ----------
+   Once lib/doorTextures.js has drawn them (data-textured), these canvases
+   replace the CSS paint of their parents, so the camera only moves GPU
+   textures and never makes the browser repaint the scene mid-motion. The CSS
+   paint above remains the source they are drawn from, and the fallback. */
+.texture {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Room for the light spill's blur (keep 24px in sync with SPILL_MARGIN). */
+.textureSpill {
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+}
+
+.gate[data-textured] .texture {
+  display: block;
+}
+
+.gate[data-textured] :is(.sceneAmbient, .scenePhoto, .sceneWash, .cameraVignette, .aperture, .innerShadow, .doorFront, .doorShade, .revealSpill) {
+  background: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  box-shadow: none;
+}
+
+.gate[data-textured] .revealSpill {
+  filter: none;
+}
+
+.gate[data-textured] :is(.jamb, .roomThreshold) {
+  visibility: hidden;
+}
+
+.gate[data-textured] .innerView {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.gate[data-textured] .innerView > picture {
+  visibility: hidden;
+}
+
+/* The blurred backdrop beyond the door (needs canvas filters, so separate). */
+.gate[data-field-textured] .interiorField > :not(canvas) {
+  visibility: hidden;
+}
+
+/* ---------- Copy ----------
+   The design's masthead ("Зул сарын урилга" · date) and the note under the
+   title were removed at the user's request. */
+
+.copy {
+  position: absolute;
+  left: 9%;
+  top: 48%;
+  z-index: 6;
+  width: 40%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition:
+    opacity 500ms ease,
+    filter 700ms ease,
+    translate 700ms ease;
+}
+
+.copyRule {
+  display: block;
+  width: 42px;
+  height: 1px;
+  margin: 0 0 33px;
+  background: #bba17a9c;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(58px, 5.5vw, 91px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--cream);
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
+.titleLine {
+  display: block;
+}
+
+.titleAccent {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.15em;
+  line-height: 1.22;
+  color: #c7b18e;
+  letter-spacing: -0.045em;
+  padding-left: 0.005em;
+}
+
+.enterLink {
+  display: inline-flex;
+  margin-top: 30px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0 14px;
+  border: 0;
+  border-bottom: 1px solid #bba17a72;
+  background: none;
+  font-size: 14px;
+  letter-spacing: 0.035em;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    color 300ms,
+    border-color 300ms;
+}
+
+.enterLink svg {
+  width: 21px;
+  height: 24px;
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 300ms;
+}
+
+.enterLink:hover {
+  color: #fff6de;
+  border-bottom-color: #d6bd91;
+}
+
+.enterLink:hover svg {
+  stroke: #efd4a5;
+}
+
+.footer {
+  position: absolute;
+  left: 6.8%;
+  right: 5%;
+  bottom: max(35px, env(safe-area-inset-bottom));
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  transition:
+    opacity 450ms ease,
+    transform 600ms ease;
+}
+
+.doorHint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #c4c5b9;
+  text-shadow: 0 2px 14px #050908;
+}
+
+/* ---------- Entry states ---------- */
+
+.gate:is([data-state='opening'], [data-state='revealing'], [data-state='returning']) .doorReflection {
+  opacity: 0 !important;
+}
+
+.gate:is([data-state='opening'], [data-state='revealing'], [data-state='returning']) :is(.footer, .copy) {
+  opacity: var(--ui-opacity);
+  transition: none;
+}
+
+.gate:is([data-state='opening'], [data-state='revealing'], [data-state='returning']) :is(.sceneWash, .cameraVignette) {
+  opacity: var(--room-shadow);
+}
+
+.gate:is([data-state='opening'], [data-state='revealing'], [data-state='returning']) .hitScene {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.gate:is([data-state='revealing'], [data-state='returning']) {
+  pointer-events: none;
+}
+
+/* ---------- Responsive compositions (from the approved design) ---------- */
+
+@media (min-width: 1700px) {
+  .copy {
+    left: 12%;
+    width: 36%;
+  }
+
+  .scene,
+  .hitScene {
+    right: 0;
+  }
+
+  .title {
+    font-size: clamp(90px, 5.2vw, 126px);
+  }
+}
+
+@media (min-width: 1000px) and (max-height: 740px) {
+  .gate {
+    min-height: 560px;
+  }
+
+  .copy {
+    top: 49%;
+  }
+
+  .title {
+    font-size: clamp(54px, 5.5vw, 70px);
+  }
+
+  .copyRule {
+    margin-bottom: 22px;
+  }
+
+  .enterLink {
+    margin-top: 20px;
+  }
+
+  .footer {
+    bottom: 25px;
+  }
+}
+
+@media (max-width: 999px) {
+  .gate {
+    min-height: 660px;
+  }
+
+  .scene,
+  .hitScene {
+    right: auto;
+    left: 50%;
+    top: 85px;
+    height: calc(100% - 78px);
+    transform: translateX(-50%);
+  }
+
+  .scenePhoto {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .sceneWash {
+    z-index: 3;
+    background: linear-gradient(0deg, #101414da, transparent 15%, transparent 80%, #101414);
+  }
+
+  .cameraVignette {
+    background:
+      linear-gradient(180deg, #101414 0%, #101414f8 6%, #10141466 24%, transparent 38%, transparent 82%, #101414b3 100%),
+      linear-gradient(90deg, #10141488, transparent 20%, transparent 80%, #10141488);
+  }
+
+  .copy {
+    top: 79px;
+    left: 20px;
+    right: 20px;
+    width: auto;
+    text-align: center;
+    transform: none;
+  }
+
+  .copyRule {
+    display: none;
+  }
+
+  .title {
+    font-size: 36px;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+
+  .titleLine {
+    display: inline;
+  }
+
+  .titleAccent {
+    font-size: 1.49em;
+    line-height: 1.16;
+    letter-spacing: -0.04em;
+  }
+
+  .enterLink {
+    position: fixed;
+    bottom: 31px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 10px 0;
+    gap: 12px;
+    background: transparent;
+    border-bottom-color: #c7b18e5e;
+  }
+
+  .enterLink svg {
+    width: 18px;
+    height: 22px;
+  }
+
+  .footer {
+    left: 0;
+    right: 0;
+    bottom: 91px;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .doorHint {
+    font-size: 14px;
+    color: #d0cec2;
+    text-shadow: 0 2px 14px #000;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 999px) {
+  .scene,
+  .hitScene {
+    top: 95px;
+    height: calc(100% - 95px);
+  }
+
+  .copy {
+    top: 80px;
+  }
+
+  .title {
+    font-size: 43px;
+  }
+
+  .titleAccent {
+    font-size: 1.3em;
+  }
+
+  .footer {
+    bottom: 42px;
+  }
+
+  .enterLink {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  .scene,
+  .hitScene {
+    top: 78px;
+    height: calc(100% - 72px);
+  }
+
+  .footer {
+    bottom: 37px;
+  }
+
+  .enterLink {
+    display: none;
+  }
+
+  .handleMark {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .copy {
+    top: 78px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .title {
+    font-size: 31px;
+  }
+
+  .titleAccent {
+    font-size: 1.48em;
+  }
+
+  .doorHint {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 999px) and (max-height: 700px) {
+  .gate {
+    min-height: 640px;
+  }
+
+  .copy {
+    top: 68px;
+  }
+
+  .title {
+    font-size: 31px;
+  }
+
+  .titleAccent {
+    font-size: 1.42em;
+  }
+
+  .scene,
+  .hitScene {
+    top: 69px;
+    height: calc(100% - 62px);
+  }
+
+  .footer {
+    bottom: 25px;
+  }
+}
+
+/* Phones held sideways and other short, wide screens. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .gate {
+    min-height: 440px;
+  }
+
+  .scene,
+  .hitScene {
+    right: -2%;
+    left: auto;
+    top: 50%;
+    height: 120%;
+    transform: translateY(-50%);
+  }
+
+  .cameraVignette {
+    background: linear-gradient(90deg, #101414 5%, #101414b8 36%, transparent 61%);
+  }
+
+  .copy {
+    left: 8%;
+    right: auto;
+    top: 48%;
+    width: 42%;
+    transform: translateY(-50%);
+    text-align: left;
+  }
+
+  .title {
+    font-size: 40px;
+  }
+
+  .titleLine {
+    display: block;
+  }
+
+  .titleAccent {
+    font-size: 1.15em;
+  }
+
+  .enterLink {
+    display: inline-flex;
+    position: static;
+    transform: none;
+    margin-top: 18px;
+    font-size: 13px;
+  }
+
+  .footer {
+    left: auto;
+    right: 5%;
+    bottom: 20px;
+  }
+
+  .doorHint {
+    font-size: 12px;
+  }
+}
+
+/* ---------- Reduced motion: a short dissolve instead of the walk-through ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+
+  .camera,
+  .doorLeaf {
+    transform: none !important;
+  }
+
+  .doorLeaf,
+  .doorReflection,
+  .doorFront,
+  .handleMark {
+    transition: none;
+  }
+
+  .footer,
+  .copy {
+    transition: opacity 180ms ease;
+  }
+
+  .gate,
+  .destination {
+    transition: opacity 180ms ease;
+  }
+
+  .back {
+    animation-duration: 180ms;
+    animation-delay: 0ms;
+  }
+
+  .back svg {
+    transition: none;
+  }
+}

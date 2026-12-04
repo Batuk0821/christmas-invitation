@@ -1,0 +1,79 @@
+.twinkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.twinkles[data-orientation='landscape'] {
+  display: none;
+}
+
+@media (min-aspect-ratio: 11/10) {
+  .twinkles[data-orientation='portrait'] {
+    display: none;
+  }
+
+  .twinkles[data-orientation='landscape'] {
+    display: block;
+  }
+}
+
+.light {
+  position: absolute;
+  width: max(var(--size), 14px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 250 228 / 0.95) 0%,
+    rgb(255 214 140 / 0.6) 22%,
+    rgb(255 176 92 / 0.18) 48%,
+    rgb(255 176 92 / 0) 70%
+  );
+  opacity: 0;
+  will-change: opacity, transform;
+  animation: twinkle var(--duration) ease-in-out var(--delay) infinite;
+}
+
+/* A few lights get a four-point star glint. */
+.light[data-sparkle]::before,
+.light[data-sparkle]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260%;
+  height: 1.5px;
+  translate: -50% -50%;
+  background: linear-gradient(90deg, transparent, rgb(255 248 225 / 0.9), transparent);
+}
+
+.light[data-sparkle]::after {
+  rotate: 90deg;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.55;
+  }
+
+  45% {
+    opacity: 0.95;
+    scale: 1.1;
+  }
+
+  60% {
+    opacity: 0.7;
+    scale: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twinkles {
+    display: none !important;
+  }
+}

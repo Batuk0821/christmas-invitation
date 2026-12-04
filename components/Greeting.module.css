@@ -1,0 +1,13 @@
+.greeting {
+  position: absolute;
+  inset: 100% 0 auto;
+  margin: 3cqw 0 0;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-style: italic;
+  font-size: var(--location-size);
+  color: #ffe8ba;
+  text-align: center;
+  text-shadow:
+    0 0 12px rgb(255 176 92 / 0.75),
+    0 2px 6px rgb(0 0 0 / 0.55);
+}

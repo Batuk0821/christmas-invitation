@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Зул сарын баярын урилга — Christmas invitation
 
-## Getting Started
-
-First, run the development server:
+A single-page invitation website: a photographed door opens onto the invitation with a live countdown. Built with **Next.js 16 (App Router), React 19 and plain JavaScript**. The page is fully static (prerendered at build time); no backend.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For production, set `SITE_URL` (e.g. `https://urilga.example.mn`) so share previews use absolute URLs. Vercel fills this in automatically.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Door entrance
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Visitors first see a winter doorway, "Танд зориулсан хаалга". Clicking the door or «Хаалгыг нээх» (or pressing Enter/Space on either) opens it and walks the camera through into the invitation. The entrance is a port of the approved design package in `references/christmas-door/` (also available as the single file `references/christmas-magic-door.html`): same photograph, typography, layout, timing and motion maths.
 
-## Learn More
+- `components/DoorEntrance.jsx`: the gate markup and its controller (closed → opening → revealing → entered, and back: returning → closed), one `requestAnimationFrame` clock. The door leaf swings 84° on its left hinge, then the near façade and the distant invitation zoom at different rates (parallax).
+- `lib/entryMotion.js`: the timing/projection model, unchanged from the design. The whole entry takes 3.52 s; the hand-off is 3.34–3.52 s.
+- The invitation page is rendered underneath from the start (transparent and inert). Its real card rectangle is measured before the camera moves, so the view through the door lands exactly on it, with no size jump. Through the door you see the same picture as the page: the same artwork for the screen's orientation, the same live countdown on the same clock, and the same blurred backdrop.
+- Photo: `public/images/door-architecture.webp`, re-encoded from `references/christmas-door/assets/architecture.png` (2.6 MB → 370 KB, visually identical). The moving leaf is a crop of the same image in the same coordinates (leaf at x=355 y=222 w=425 h=950 of 1122×1402).
+- Fonts: `app/fonts/` (Noto Serif Display / Noto Sans subsets, SIL OFL, `FONT-LICENSE.txt`), self-hosted with `next/font/local`. Nothing comes from a CDN.
+- Snow outside the door uses its own canvas, with brighter, faster flakes in the foreground and gusts that vary over time. It pauses with the tab and stops after entry.
+- **Back to the door:** inside, a «Буцах» button (top left) plays the entry backwards in about 2.8 s. The camera steps back out of the room through the doorway, the façade and lanterns come into view around it, the door swings shut and the title returns. Focus goes back to the door, and it can be opened again. The gate stays mounted (hidden) while the visitor is inside, so the way back starts at once.
+- **Rendering:** the camera scales the doorway up to about 6× on wide screens. Browsers re-rasterise ordinary DOM paint at every new scale, and when zooming out they can't keep up: on a Retina screen whole areas stayed dark and frames stalled. So the scene is drawn once into canvas textures (`lib/doorTextures.js`) that the GPU only transforms: the photo and its masks, gradients, jambs, shadows, door leaf, light spill, the invitation seen through the door and its blurred backdrop. Each texture is drawn from the computed CSS of the element it replaces, so CSS stays the single source of the look. They match the CSS paint to within 1/255 on average, and the CSS paint shows until they're ready.
+- **Reduced motion:** a 180 ms dissolve instead of the walk-through, both ways. **Without JavaScript:** the invitation is shown directly.
+- Short screens may scroll slightly at the door; scrolling is locked only while the door opens.
 
-To learn more about Next.js, take a look at the following resources:
+## Invitation design
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The browser downloads the composition that fits the screen.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Screen | Artwork |
+| --- | --- |
+| Narrower than 11:10 (phones, upright tablets) | `public/images/invitation-art-portrait-hd.webp` (1882×3344) |
+| 11:10 and wider (laptops, desktops, sideways phones) | `public/images/invitation-art-landscape-hd.webp` (3344×1882) |
 
-## Deploy on Vercel
+The invitation and timer use transparent overlays over the original village artwork. The built-in ImageGen prompts used the supplied invitation as a style reference for the evergreen crest, a continuous snowbank with icicles over the writing panel, and four individually shaped snow caps above the countdown tiles. The overlays are delivered as `invitation-evergreen-crest.webp`, `invitation-panel-frost.webp`, and `invitation-countdown-frost.webp` in `public/images/`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Full-screen layout** (`app/page.module.css`): the sharp artwork is shown as large as possible. Cropping is allowed only where the art holds nothing but scenery edges:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- portrait: up to 2.5% per side, 3% top and bottom
+- landscape: up to 20% per side, 4% top and bottom; none on short screens such as sideways phones
+
+The headline and countdown always stay fully on screen. Any remaining space is filled with a blurred, darkened copy of the artwork with a vignette (`components/Ambient.jsx`), and the sharp art's edges fade into it (`components/InvitationArtwork.module.css`).
+
+The location, invitation and countdown are HTML over the artwork. They scale with the invitation frame on the page and through the door.
+
+## Features
+
+- **Live countdown** to 20 December 2026 at 18:00 in Ulaanbaatar. Each value fades in place when it changes.
+- **Twinkling fairy lights** on the light bulbs painted in the art (`components/Twinkles.jsx`, `lib/invitationArt.js`).
+- **Snowfall** on a canvas layer that ignores clicks (`components/Snowfall.jsx`).
+- **On the day:** "Зул сарын баярын мэнд хүргэе!" appears under the countdown (`components/Greeting.jsx`).
+- **Share preview** (`app/opengraph-image.jpg`) for Messenger, Facebook and similar, plus a home-screen icon (`app/apple-icon.png`).
+- **Accessibility:** the location, invitation and countdown are available as screen-reader text. With "reduce motion" on, snowfall freezes, twinkles hide and digit animations stop.
+
+## Countdown
+
+- The target is **20 December 2026 at 18:00, Asia/Ulaanbaatar** (`2026-12-20T18:00:00+08:00`). Edit `EVENT_DATE_ISO` in `lib/countdown.js` to change it.
+- It is computed from the target and the visitor's clock and ticks on whole seconds, from one shared clock (`hooks/useRemainingSeconds.js`), so the countdown seen through the door and the invitation update together. It resyncs when the tab becomes visible, stops at zero and shows `00` in every unit.
+- No hydration mismatch: the server renders `--`, a small inline script writes the real digits before first paint, and the client components take over after hydration.
+
+## Regenerating derived art (optional)
+
+The Python tools need `numpy` and `opencv-python-headless`; they are not part of the npm build.
+
+```bash
+python scripts/derive-landscape-art.py references/desktop-reference.webp \
+  public/images/invitation-art-portrait.webp public/images/invitation-art-landscape.webp
+python scripts/find-art-lights.py <image> <count> '<exclude-boxes-json>' preview.png
+```
+
+## Structure
+
+```
+app/
+  layout.js               metadata (title, share preview), viewport, fonts, lang="mn"
+  page.js                 composition: door entrance in front of the invitation
+  page.module.css         full-screen invitation layout for both orientations
+  fonts/                  door typefaces (+ licence) and their next/font loader
+  opengraph-image.jpg     share preview (+ .alt.txt)
+  apple-icon.png, icon.svg
+components/
+  DoorEntrance.jsx        client: the door, its opening motion and the hand-off
+  InvitationArtwork.jsx   artwork, invitation text and countdown (on the page and through the door)
+  Ambient.jsx             blurred backdrop around the invitation
+  ArtPicture.jsx          art-directed <picture> (portrait / landscape)
+  Countdown.jsx           client: live digits over the art, screen-reader timer
+  Greeting.jsx            client: greeting on the day
+  Twinkles.jsx            twinkling lights
+  Snowfall.jsx            client: canvas snowfall
+hooks/useRemainingSeconds.js
+lib/
+  entryMotion.js          door entry timing and projection (from the design)
+  doorTextures.js         canvas textures for the door scene (drawn from its CSS)
+  entranceContext.js      tells components when the invitation is showing
+  countdown.js            target date, countdown maths, pre-paint script
+  invitationArt.js        artwork files, invitation text and light points
+scripts/                  Python tools that produced the derived art
+references/               design sources (not served), incl. christmas-door/ (door package)
+```
+
+Invitation verified on 390×844, 768×1024, 1024×768, 1366×768, 1440×900, 1600×900, 1920×1080, 2560×1080, 844×390 and 667×375: no scrolling or overflow, digits fully on screen, no console errors.
+
+Door entrance verified on 320×640, 375×667, 390×844, 768×1024, 844×390, 1366×768, 1440×900 and 1920×1080, in production and dev builds:
+- the clickable door matches the drawn door exactly, and there is no horizontal scroll;
+- just before the hand-off, the view through the door has the same size and position as the invitation card (within 0.1 px);
+- after entry, focus moves to the invitation and scrolling is restored;
+- «Буцах» walks back to the closed door, which then matches its first appearance, and the door opens again;
+- in the user's Chrome (Retina, 120 Hz), 3 openings and 3 returns showed no frame slower than 13 ms;
+- the textured scene matches the CSS paint (mean difference < 1/255) and the original design (≈ 1/255);
+- Enter/Space open the door, and reduced motion gives the short dissolve;
+- the closed door is pixel-identical to the design's `index.html` (mean difference 0.5/255);
+- no console errors.

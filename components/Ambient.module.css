@@ -1,0 +1,26 @@
+/*
+ * Fills its (screen-sized) parent with a blurred, stretched, darkened copy of
+ * the artwork and a vignette. Bleeds past the edges so the blur never shows a
+ * soft border; the parent clips it.
+ */
+.ambient {
+  position: absolute;
+  inset: -48px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: blur(56px) brightness(0.62) saturate(1.2);
+}
+
+.ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 85% at 50% 50%, transparent 35%, rgb(4 10 24 / 0.6) 100%);
+}

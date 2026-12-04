@@ -1,0 +1,23 @@
+Architectural image generation
+Built-in ImageGen tool; new image, no input photographs.
+
+Final generation specification:
+A real-architecture editorial photographic treatment for a luxury Christmas
+invitation website. Straight-on winter dusk entrance to a small contemporary
+Alpine manor. Single closed tall rectangular smoked-walnut door with subtle
+inset panels, fine natural wood grain, left hinges, and a narrow aged-brass
+vertical pull at the right. Charcoal limestone wall and substantial recessed
+surround. Two restrained antique-bronze lanterns with warm frosted-glass light,
+realistic falloff, and a faint warm reveal. One irregular natural fir wreath
+and a narrow wine-red velvet ribbon. Modest uneven powder snow on lintel and
+threshold, a lightly decorated natural fir partially cropped on the right,
+some foreground evergreen branches at the upper left. Portrait 4:5 view with
+corrected architectural verticals and a fully visible, flat, closed door leaf.
+Warm wood, muted brass, cool grey winter shadows, believable small material
+imperfections. No text, UI, logos, watermarks, figures, snowman, presents,
+bells, ornate gold contours, arched top, fantasy sky, aurora, or cartoon style.
+Falling snow is rendered separately by the website, not painted into the asset.
+
+Produced image: 1122 × 1402 PNG, used without painting or creative retouching.
+The moving door is a CSS background crop of the same image; its parent and
+the stationary photograph share one coordinate system.
