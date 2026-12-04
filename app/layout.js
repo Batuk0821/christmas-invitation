@@ -2,7 +2,7 @@ import { countdownFont, editorialFont, interfaceFont } from './fonts';
 import { INVITATION_LOCATION, INVITATION_MESSAGE } from '@/lib/invitationArt';
 import './globals.css';
 
-const TITLE = 'Зул сарын баярын урилга';
+const TITLE = 'Merry Christmas Баярын урилга';
 const DESCRIPTION = `${INVITATION_LOCATION}. ${INVITATION_MESSAGE}`;
 
 export const metadata = {

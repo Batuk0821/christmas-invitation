@@ -855,7 +855,7 @@ function Gate({ field, portal, destinationRef, controllerRef, hidden, onReveal, 
         <span className={styles.copyRule} aria-hidden="true" />
         <h1 id="gate-title" className={styles.title}>
           <span className={styles.titleLine}>Танд</span> <span className={styles.titleLine}>зориулсан</span>{' '}
-          <em className={styles.titleAccent}>хаалга</em>
+          <em className={styles.titleAccent}>өрөө</em>
         </h1>
         <button ref={enterRef} type="button" className={styles.enterLink}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

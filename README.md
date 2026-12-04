@@ -1,4 +1,4 @@
-# Зул сарын баярын урилга — Christmas invitation
+# Merry Christmas Баярын урилга — Christmas invitation
 
 A single-page invitation website: a photographed door opens onto the invitation with a live countdown. Built with **Next.js 16 (App Router), React 19 and plain JavaScript**. The page is fully static (prerendered at build time); no backend.
 
@@ -13,7 +13,7 @@ For production, set `SITE_URL` (e.g. `https://urilga.example.mn`) so share previ
 
 ## Door entrance
 
-Visitors first see a winter doorway, "Танд зориулсан хаалга". Clicking the door or «Хаалгыг нээх» (or pressing Enter/Space on either) opens it and walks the camera through into the invitation. The entrance is a port of the approved design package in `references/christmas-door/` (also available as the single file `references/christmas-magic-door.html`): same photograph, typography, layout, timing and motion maths.
+Visitors first see a winter doorway titled "Танд зориулсан өрөө" (the design's "Танд зориулсан хаалга", changed at the user's request). Clicking the door or «Хаалгыг нээх» (or pressing Enter/Space on either) opens it and walks the camera through into the invitation. The entrance is a port of the approved design package in `references/christmas-door/` (also available as the single file `references/christmas-magic-door.html`): same photograph, typography, layout, timing and motion maths.
 
 - `components/DoorEntrance.jsx`: the gate markup and its controller (closed → opening → revealing → entered, and back: returning → closed), one `requestAnimationFrame` clock. The door leaf swings 84° on its left hinge, then the near façade and the distant invitation zoom at different rates (parallax).
 - `lib/entryMotion.js`: the timing/projection model, unchanged from the design. The whole entry takes 3.52 s; the hand-off is 3.34–3.52 s.
