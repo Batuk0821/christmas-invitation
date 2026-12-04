@@ -1,0 +1,173 @@
+/*
+ * Music button: a small frosted disc, bottom left, above both the door and the
+ * invitation. Same glass, brass rim and type colours as the "Буцах" button,
+ * with a ring of tiny festive lights inside the rim.
+ */
+.button {
+  position: fixed;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgb(187 161 122 / 0.55);
+  border-radius: 50%;
+  /* Dark enough to read over the brightest art (the lanterns), even where the blur isn't drawn. */
+  background: radial-gradient(circle at 50% 30%, rgb(30 42 72 / 0.84), rgb(8 13 28 / 0.88) 70%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 6px 22px rgb(0 0 0 / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+  color: #ecd8a8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  /* (backwards, not both: a held end state would override the :active scale) */
+  animation: musicIn 700ms ease 500ms backwards;
+  transition:
+    border-color 300ms,
+    transform 200ms ease;
+}
+
+/* A slightly larger tap area than the disc. */
+.button::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+}
+
+/* Warm halo that breathes while the music plays. */
+.button::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 16px 2px rgb(255 196 112 / 0.3);
+  transition: opacity 600ms ease;
+}
+
+.button[data-playing]::before {
+  opacity: 1;
+  animation: halo 3.6s ease-in-out infinite;
+}
+
+.button:hover {
+  border-color: rgb(222 194 146 / 0.9);
+}
+
+.button:active {
+  transform: scale(0.94);
+}
+
+.button:focus-visible {
+  outline: 2px solid #d8bd8a;
+  outline-offset: 3px;
+}
+
+.icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  filter: drop-shadow(0 0 4px rgb(255 206 128 / 0.35));
+}
+
+.lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.light {
+  --bulb: #ffe1a0;
+  --glow: rgb(255 190 90 / 0.8);
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: var(--bulb);
+  box-shadow: 0 0 4px 1px var(--glow);
+  transform: rotate(calc(var(--i) * 45deg + 22.5deg)) translateY(-15px);
+  opacity: 0.32;
+  transition: opacity 500ms ease;
+}
+
+/* Gold, red, gold, green: the art's lights, bows and garlands. */
+.light:nth-child(4n + 2) {
+  --bulb: #ff9282;
+  --glow: rgb(255 86 66 / 0.75);
+}
+
+.light:nth-child(4n) {
+  --bulb: #a6f2c8;
+  --glow: rgb(92 224 156 / 0.7);
+}
+
+.button[data-playing] .light {
+  animation: twinkle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.3s);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes halo {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes musicIn {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  .button {
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button[data-playing]::before,
+  .button[data-playing] .light {
+    animation: none;
+  }
+
+  .button[data-playing] .light {
+    opacity: 0.9;
+  }
+}

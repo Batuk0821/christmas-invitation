@@ -53,6 +53,7 @@ The location, invitation and countdown are HTML over the artwork. They scale wit
 - **Twinkling fairy lights** on the light bulbs painted in the art (`components/Twinkles.jsx`, `lib/invitationArt.js`).
 - **Snowfall** on a canvas layer that ignores clicks (`components/Snowfall.jsx`).
 - **On the day:** "Зул сарын баярын мэнд хүргэе!" appears under the countdown (`components/Greeting.jsx`).
+- **Music** (`components/BackgroundMusic.jsx`, `public/audio/silent-night.m4a`): "Silent Night" loops in the background. It starts on arrival where the browser allows sound without a tap; most browsers (Safari, iPhone, first visits in Chrome) don't, so it starts with the visitor's first tap, usually opening the door. The served file is the user's recording (`references/audio/silent-night-original.mp3`) without its first 3 s, which are near silent (`scripts/trim-music.py`). A small round button, bottom left over both the door and the invitation, pauses and resumes it. Its ring of tiny gold, red and green lights twinkles while the music plays. A pause is remembered for the visit (`sessionStorage`). The music stops while the page is in the background and picks up on return. If the browser pauses it (a call, another app), the next tap resumes it.
 - **Share preview** (`app/opengraph-image.jpg`) for Messenger, Facebook and similar, plus a home-screen icon (`app/apple-icon.png`).
 - **Accessibility:** the location, invitation and countdown are available as screen-reader text. With "reduce motion" on, snowfall freezes, twinkles hide and digit animations stop.
 
@@ -70,6 +71,12 @@ The Python tools need `numpy` and `opencv-python-headless`; they are not part of
 python scripts/derive-landscape-art.py references/desktop-reference.webp \
   public/images/invitation-art-portrait.webp public/images/invitation-art-landscape.webp
 python scripts/find-art-lights.py <image> <count> '<exclude-boxes-json>' preview.png
+```
+
+The music file is cut from the original recording with macOS's `afconvert` (no Python packages needed). The number is how many seconds to cut from the start:
+
+```bash
+python3 scripts/trim-music.py references/audio/silent-night-original.mp3 3 public/audio/silent-night.m4a
 ```
 
 ## Structure
@@ -91,6 +98,7 @@ components/
   Greeting.jsx            client: greeting on the day
   Twinkles.jsx            twinkling lights
   Snowfall.jsx            client: canvas snowfall
+  BackgroundMusic.jsx     client: background music and its pause button (bottom left)
 hooks/useRemainingSeconds.js
 lib/
   entryMotion.js          door entry timing and projection (from the design)

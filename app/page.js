@@ -1,4 +1,5 @@
 import Ambient from '@/components/Ambient';
+import BackgroundMusic from '@/components/BackgroundMusic';
 import DoorEntrance from '@/components/DoorEntrance';
 import InvitationArtwork from '@/components/InvitationArtwork';
 import frameStyles from '@/components/InvitationArtwork.module.css';
@@ -25,6 +26,9 @@ export default function Home() {
           <Snowfall />
         </main>
       </DoorEntrance>
+
+      {/* "Silent Night", with its pause button bottom left over the door and the invitation. */}
+      <BackgroundMusic />
 
       {/* Writes the live digits (both countdowns) before first paint; see lib/countdown.js. */}
       <script dangerouslySetInnerHTML={{ __html: getCountdownPrepaintScript(EVENT_TIMESTAMP) }} />
