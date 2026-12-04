@@ -1,6 +1,20 @@
 :root {
   color-scheme: dark;
   background: #071628;
+  /* iOS enlarges text in landscape unless told not to. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+ * While the door shows, the page around it (overscroll, and the area behind
+ * the translucent toolbars of mobile Safari, which also tints them) takes the
+ * door's colour instead of the invitation's navy. components/DoorEntrance.jsx
+ * sets data-view on <html>; without it (no door) the navy stays.
+ */
+:root[data-view='door'],
+:root[data-view='door'] body {
+  background-color: #101414;
 }
 
 *,

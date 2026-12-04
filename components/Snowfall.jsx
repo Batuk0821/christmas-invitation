@@ -89,8 +89,12 @@ export default function Snowfall() {
       const nextHeight = window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
 
-      canvas.width = Math.round(nextWidth * dpr);
-      canvas.height = Math.round(nextHeight * dpr);
+      const pixelWidth = Math.round(nextWidth * dpr);
+      const pixelHeight = Math.round(nextHeight * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Keep existing flakes in proportion, then top up or trim to the new density.

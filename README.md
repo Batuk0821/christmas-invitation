@@ -4,7 +4,7 @@ A single-page invitation website: a photographed door opens onto the invitation 
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # http://localhost:3100
 npm run build    # production build
 npm run lint
 ```
@@ -23,8 +23,9 @@ Visitors first see a winter doorway, "Танд зориулсан хаалга".
 - Snow outside the door uses its own canvas, with brighter, faster flakes in the foreground and gusts that vary over time. It pauses with the tab and stops after entry.
 - **Back to the door:** inside, a «Буцах» button (top left) plays the entry backwards in about 2.8 s. The camera steps back out of the room through the doorway, the façade and lanterns come into view around it, the door swings shut and the title returns. Focus goes back to the door, and it can be opened again. The gate stays mounted (hidden) while the visitor is inside, so the way back starts at once.
 - **Rendering:** the camera scales the doorway up to about 6× on wide screens. Browsers re-rasterise ordinary DOM paint at every new scale, and when zooming out they can't keep up: on a Retina screen whole areas stayed dark and frames stalled. So the scene is drawn once into canvas textures (`lib/doorTextures.js`) that the GPU only transforms: the photo and its masks, gradients, jambs, shadows, door leaf, light spill, the invitation seen through the door and its blurred backdrop. Each texture is drawn from the computed CSS of the element it replaces, so CSS stays the single source of the look. They match the CSS paint to within 1/255 on average, and the CSS paint shows until they're ready.
+- **Fail-safe textures (phones):** each element hides its CSS paint only once its own texture has been drawn and checked (`data-painted`), so a texture that fails keeps its CSS paint instead of leaving a blank. Phones can drop canvas memory (GPU context loss, an app sent to the background): on `contextlost` the CSS paint returns at once, and on `contextrestored` or when the page becomes visible again the textures are checked and redrawn. Browsers without canvas filters (Safari) get the blurred backdrop and the light spill blurred by resampling, so no CSS blur has to be redrawn while the camera moves. Textures are redrawn only when the layout really changes, not on every toolbar movement.
 - **Reduced motion:** a 180 ms dissolve instead of the walk-through, both ways. **Without JavaScript:** the invitation is shown directly.
-- Short screens may scroll slightly at the door; scrolling is locked only while the door opens.
+- **Phones:** the door always fits the visible screen, also with browser toolbars or inside Messenger/Facebook. Below 640 px of height the mobile composition scales with the screen; phones held sideways use the side-by-side composition down to 280 px. Only screens under 480 px (portrait) still scroll. Scrolling is locked while the door opens. The page colour around the scene (overscroll, behind Safari's toolbars) follows the door or the invitation (`data-view` on `<html>`).
 
 ## Invitation design
 
@@ -103,7 +104,7 @@ references/               design sources (not served), incl. christmas-door/ (do
 
 Invitation verified on 390×844, 768×1024, 1024×768, 1366×768, 1440×900, 1600×900, 1920×1080, 2560×1080, 844×390 and 667×375: no scrolling or overflow, digits fully on screen, no console errors.
 
-Door entrance verified on 320×640, 375×667, 390×844, 768×1024, 844×390, 1366×768, 1440×900 and 1920×1080, in production and dev builds:
+Door entrance verified on 320×640, 375×667, 390×844, 768×1024, 844×390, 1366×768, 1440×900 and 1920×1080, in production and dev builds, and (2026-12-04) on real phone viewports with toolbars (320×480, 360×500, 375×547, 390×664, 430×740, 568×320, 667×320, 844×340) in WebKit and Chrome:
 - the clickable door matches the drawn door exactly, and there is no horizontal scroll;
 - just before the hand-off, the view through the door has the same size and position as the invitation card (within 0.1 px);
 - after entry, focus moves to the invitation and scrolling is restored;
@@ -112,4 +113,7 @@ Door entrance verified on 320×640, 375×667, 390×844, 768×1024, 844×390, 136
 - the textured scene matches the CSS paint (mean difference < 1/255) and the original design (≈ 1/255);
 - Enter/Space open the door, and reduced motion gives the short dissolve;
 - the closed door is pixel-identical to the design's `index.html` (mean difference 0.5/255);
+- on phone viewports the title, the whole door and the hint are on screen without scrolling;
+- textures emptied or lost (`contextlost`, coming back from the background, lost while inside) fall back to the CSS paint and are redrawn; the door is visible after «Буцах» in every case, including after a reduced-motion entry;
+- rotating at the door or inside redraws for the new layout; without JavaScript the invitation is shown and usable;
 - no console errors.
