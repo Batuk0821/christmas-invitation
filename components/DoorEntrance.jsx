@@ -922,7 +922,7 @@ export default function DoorEntrance({ field, portal, children }) {
   }, [entered]);
 
   return (
-    <EntranceContext value={phase !== 'closed'}>
+    <EntranceContext value={phase}>
       <div
         ref={destinationRef}
         id={DESTINATION_ID}

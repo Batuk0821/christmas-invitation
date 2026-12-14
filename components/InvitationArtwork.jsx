@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import ArtPicture from '@/components/ArtPicture';
 import Countdown from '@/components/Countdown';
+import Fireworks from '@/components/Fireworks';
 import Greeting from '@/components/Greeting';
 import Twinkles from '@/components/Twinkles';
 import { EVENT_TIMESTAMP } from '@/lib/countdown';
@@ -21,7 +22,9 @@ export default function InvitationArtwork({ decorative = false }) {
       {/* Normal priority: the door photograph is seen first and loads ahead of it. */}
       <ArtPicture className={styles.art} alt={decorative ? '' : ART_ALT} />
       <Twinkles />
-      <div className={styles.content}>
+      {/* Not in the view through the door: that copy is painted once into a texture. */}
+      {!decorative && <Fireworks target={EVENT_TIMESTAMP} />}
+      <div className={styles.content} data-fireworks-horizon>
         <div className={styles.panel}>
           <span className={styles.snowCap} aria-hidden="true" />
           <span className={styles.crest} aria-hidden="true" />

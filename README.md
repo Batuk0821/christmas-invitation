@@ -52,10 +52,12 @@ The location, invitation and countdown are HTML over the artwork. They scale wit
 - **Live countdown** to 20 December 2026 at 18:00 in Ulaanbaatar. Each value fades in place when it changes.
 - **Twinkling fairy lights** on the light bulbs painted in the art (`components/Twinkles.jsx`, `lib/invitationArt.js`).
 - **Snowfall** on a canvas layer that ignores clicks (`components/Snowfall.jsx`).
-- **On the day:** "Зул сарын баярын мэнд хүргэе!" appears under the countdown (`components/Greeting.jsx`).
+- **On the day:** "Зул сарын баярын мэнд хүргэе!" rises in under the countdown (`components/Greeting.jsx`).
+- **Fireworks when the countdown ends** (`components/Fireworks.jsx`, `lib/fireworks.js`): the moment the countdown reaches zero, rockets rise from behind the village and burst in the painted sky. A later visitor sees the same show as soon as they're through the door. It opens with a ~30 s show: three shells at the very moment, crossettes and a fan of gold, a build-up of salvos, rings and strobes, a fan in red, green and gold, a grand finale barrage (~7 shells a second) and a golden crown across the whole sky. Then the show goes on: a shell or a salvo every second or so, now and then a fan, a short barrage or another golden crown. Shell types: peony, chrysanthemum, willow, kamuro (golden crown), ring, crackle, strobe, palm and crossette (stars that split into four), in gold, Christmas red and green, silver and a few other colours. Narrow skies (phones) get fewer shells at once and fewer stars per shell, so they don't turn into a blur. The canvas sits between the artwork and the invitation panel, so falling stars pass behind the panel and burn out at the mountain line. It covers only the sky, is screen-blended so the bursts light up the sky, and sleeps between shells. Burst sizes follow the free sky above the panel, so phones and wide screens both fit. «Буцах» stops the show; coming back in starts it again.
+- **Preview of the moment:** add `?saliut` to the address (e.g. `http://localhost:3100/?saliut`, or the live site's address with `?saliut`). The countdown then shows its last 10 seconds (`?saliut=30` for 30), holds them at the door, and runs out once the visitor is inside: 00 in every unit, the greeting and the fireworks, exactly as on the day. Visitors without it see the real countdown (`readPreviewSeconds` in `lib/countdown.js`, `startCountdownPreview` in `hooks/useRemainingSeconds.js`).
 - **Music** (`components/BackgroundMusic.jsx`, `public/audio/silent-night.m4a`): "Silent Night" loops in the background. It starts on arrival where the browser allows sound without a tap; most browsers (Safari, iPhone, first visits in Chrome) don't, so it starts with the visitor's first tap, usually opening the door. The served file is the user's recording (`references/audio/silent-night-original.mp3`) without its first 3 s, which are near silent (`scripts/trim-music.py`). A small round button, bottom left over both the door and the invitation, pauses and resumes it. Its ring of tiny gold, red and green lights twinkles while the music plays. A pause is remembered for the visit (`sessionStorage`). The music stops while the page is in the background and picks up on return. If the browser pauses it (a call, another app), the next tap resumes it.
 - **Share preview** (`app/opengraph-image.jpg`) for Messenger, Facebook and similar, plus a home-screen icon (`app/apple-icon.png`).
-- **Accessibility:** the location, invitation and countdown are available as screen-reader text. With "reduce motion" on, snowfall freezes, twinkles hide and digit animations stop.
+- **Accessibility:** the location, invitation and countdown are available as screen-reader text. With "reduce motion" on, snowfall freezes, twinkles hide, digit animations stop and there are no fireworks.
 
 ## Countdown
 
@@ -96,6 +98,7 @@ components/
   ArtPicture.jsx          art-directed <picture> (portrait / landscape)
   Countdown.jsx           client: live digits over the art, screen-reader timer
   Greeting.jsx            client: greeting on the day
+  Fireworks.jsx           client: fireworks in the sky once the countdown is over
   Twinkles.jsx            twinkling lights
   Snowfall.jsx            client: canvas snowfall
   BackgroundMusic.jsx     client: background music and its pause button (bottom left)
@@ -103,7 +106,8 @@ hooks/useRemainingSeconds.js
 lib/
   entryMotion.js          door entry timing and projection (from the design)
   doorTextures.js         canvas textures for the door scene (drawn from its CSS)
-  entranceContext.js      tells components when the invitation is showing
+  entranceContext.js      the door's phase: whether the invitation is showing / fully entered
+  fireworks.js            fireworks engine: shells, physics, drawing, the show's programme
   countdown.js            target date, countdown maths, pre-paint script
   invitationArt.js        artwork files, invitation text and light points
 scripts/                  Python tools that produced the derived art

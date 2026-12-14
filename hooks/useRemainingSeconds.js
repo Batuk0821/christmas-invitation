@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { getRemainingSeconds } from '@/lib/countdown';
+import { getRemainingSeconds, readPreviewSeconds } from '@/lib/countdown';
 
 /**
  * One shared clock per target: every countdown on the page (the one seen
@@ -13,6 +13,34 @@ import { getRemainingSeconds } from '@/lib/countdown';
  */
 const clocks = new Map();
 
+/*
+ * Preview (`?saliut`, see lib/countdown.js): the countdown shows its last few
+ * seconds, held until startCountdownPreview() (the visitor is inside), then
+ * runs out in real time.
+ */
+let preview;
+let previewStartedAt = null;
+
+function getPreview() {
+  preview ??= { seconds: readPreviewSeconds(window.location.search) };
+  return preview.seconds;
+}
+
+/** The clock the countdown runs on: the real one, or the preview's. */
+function now(target) {
+  const seconds = getPreview();
+  if (seconds === null) return Date.now();
+  const elapsed = previewStartedAt === null ? 0 : Date.now() - previewStartedAt;
+  return target - seconds * 1000 + elapsed;
+}
+
+/** Starts the preview countdown, if previewing. */
+export function startCountdownPreview() {
+  if (getPreview() === null || previewStartedAt !== null) return;
+  previewStartedAt = Date.now();
+  clocks.forEach((clock) => clock.resync());
+}
+
 function getClock(target) {
   let clock = clocks.get(target);
   if (clock) return clock;
@@ -22,8 +50,9 @@ function getClock(target) {
 
   const schedule = () => {
     window.clearTimeout(timeoutId);
-    if (getRemainingSeconds(target, Date.now()) === 0) return;
-    timeoutId = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 15);
+    const time = now(target);
+    if (getRemainingSeconds(target, time) === 0) return;
+    timeoutId = window.setTimeout(tick, 1000 - (((time % 1000) + 1000) % 1000) + 15);
   };
   const tick = () => {
     listeners.forEach((listener) => listener());
@@ -34,6 +63,7 @@ function getClock(target) {
   };
 
   clock = {
+    resync: tick,
     subscribe(listener) {
       listeners.add(listener);
       if (listeners.size === 1) {
@@ -49,7 +79,7 @@ function getClock(target) {
       };
     },
     // A whole-second number is stable between ticks, as useSyncExternalStore requires.
-    getSnapshot: () => getRemainingSeconds(target, Date.now()),
+    getSnapshot: () => getRemainingSeconds(target, now(target)),
   };
   clocks.set(target, clock);
   return clock;

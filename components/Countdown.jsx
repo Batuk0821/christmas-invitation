@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import useRemainingSeconds from '@/hooks/useRemainingSeconds';
+import useRemainingSeconds, { startCountdownPreview } from '@/hooks/useRemainingSeconds';
+import { useInvitationEntered } from '@/lib/entranceContext';
 import { COUNTDOWN_UNITS, formatUnit, splitSeconds } from '@/lib/countdown';
 import styles from './Countdown.module.css';
 
@@ -52,6 +53,12 @@ function describe(parts) {
 export default function Countdown({ target, decorative = false }) {
   const remaining = useRemainingSeconds(target);
   const parts = remaining === null ? null : splitSeconds(remaining);
+  const entered = useInvitationEntered();
+
+  // A preview (?saliut) counts down from the moment the visitor is inside.
+  useEffect(() => {
+    if (entered && !decorative) startCountdownPreview();
+  }, [entered, decorative]);
 
   return (
     <>
